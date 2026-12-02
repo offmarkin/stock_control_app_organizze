@@ -1,116 +1,91 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/app_theme.dart';
+import 'estado_widgets.dart';
 
-/// Estado "lista vazia".
-class EstadoVazio extends StatelessWidget {
-  const EstadoVazio({
+/// Corpo padrão dos formulários de cadastro abertos em bottom sheet
+/// (categorias, clientes e fornecedores).
+///
+/// Mostra o título, os [campos] dentro de um [Form], a caixa de erro inline
+/// (um SnackBar ficaria escondido atrás do modal) e o botão "Salvar", que vira
+/// um indicador de progresso enquanto [salvando] for true.
+///
+/// A tela que usa o `FormSheet` continua dona dos controllers, da validação
+/// (`formKey`) e da lógica de salvar (`onSalvar`).
+class FormSheet extends StatelessWidget {
+  const FormSheet({
     super.key,
-    required this.icone,
     required this.titulo,
-    this.mensagem,
+    required this.formKey,
+    required this.campos,
+    required this.onSalvar,
+    this.salvando = false,
+    this.erro,
+    this.rotuloSalvar = 'Salvar',
   });
 
-  final IconData icone;
   final String titulo;
-  final String? mensagem;
+  final GlobalKey<FormState> formKey;
+  final List<Widget> campos;
+  final VoidCallback onSalvar;
+  final bool salvando;
+
+  /// Mensagem de erro exibida acima do botão (null = sem erro).
+  final String? erro;
+
+  final String rotuloSalvar;
 
   @override
   Widget build(BuildContext context) {
-    final texto = mensagem;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
+    final mensagemErro = erro;
+
+    return Padding(
+      // Sobe o formulário junto com o teclado.
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(icone, size: 56, color: Colors.grey.shade400),
-            const SizedBox(height: 12),
             Text(
               titulo,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            if (texto != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                texto,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade600),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Estado "falha ao carregar", com botão para tentar de novo.
-class EstadoErro extends StatelessWidget {
-  const EstadoErro({super.key, required this.mensagem, required this.onTentar});
-
-  final String mensagem;
-  final VoidCallback onTentar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off_outlined,
-                size: 56, color: AppTheme.perigo),
-            const SizedBox(height: 12),
-            Text(
-              mensagem,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade800),
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: onTentar,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Tentar novamente'),
+            Form(
+              key: formKey,
+              child: Column(
+                children: [
+                  for (var i = 0; i < campos.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 12),
+                    campos[i],
+                  ],
+                ],
+              ),
+            ),
+            if (mensagemErro != null) ...[
+              const SizedBox(height: 12),
+              ErroInline(mensagem: mensagemErro),
+            ],
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: salvando ? null : onSalvar,
+              child: salvando
+                  ? const SizedBox(
+                height: 20,
+                width: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+                  : Text(rotuloSalvar),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Caixa de erro exibida dentro de formulários/modais (onde um SnackBar ficaria
-/// escondido atrás do modal).
-class ErroInline extends StatelessWidget {
-  const ErroInline({super.key, required this.mensagem});
-
-  final String mensagem;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppTheme.perigoFundo,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.error_outline, color: AppTheme.perigo, size: 20),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              mensagem,
-              style: const TextStyle(color: Color(0xFF991B1B)),
-            ),
-          ),
-        ],
       ),
     );
   }
