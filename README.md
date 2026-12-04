@@ -5,9 +5,6 @@
 <h1 align="center">📦 ORGANIZZE</h1>
 <h3 align="center">Sistema de Controle de Estoque e Pedidos</h3>
 
-<h1 align="center">📦 ORGANIZZE</h1>
-<h3 align="center">Sistema de Controle de Estoque e Pedidos</h3>
-
 Disciplina: Programação para Dispositivos Móveis
 
 Curso: Sistemas de Informação
