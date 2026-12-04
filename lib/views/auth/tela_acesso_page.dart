@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../constants/app_theme.dart';
 import '../../utils/validators.dart';
 import '../../viewmodels/auth_viewmodel.dart';
+import '../widgets/app_snackbar.dart';
 
 /// Tela de acesso (login).
 ///
@@ -22,7 +23,6 @@ class _TelaAcessoPageState extends State<TelaAcessoPage> {
   final TextEditingController _emailCtrl = TextEditingController();
   final TextEditingController _senhaCtrl = TextEditingController();
   bool _ocultarSenha = true;
-  bool _entrando = false;
 
   @override
   void dispose() {
@@ -34,14 +34,18 @@ class _TelaAcessoPageState extends State<TelaAcessoPage> {
   Future<void> _entrar() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final auth = context.read<AuthViewModel>();
-    setState(() => _entrando = true);
-    await auth.entrar(email: _emailCtrl.text, senha: _senhaCtrl.text);
-    // Se o login der certo esta tela é substituída pela Home.
-    if (mounted) setState(() => _entrando = false);
+    final ok = await auth.entrar(email: _emailCtrl.text, senha: _senhaCtrl.text);
+    // Se o login der certo esta tela é substituída pela Home (AuthGate).
+    if (!ok && mounted) {
+      AppSnackBar.erro(context, auth.errorMessage ?? 'Não foi possível entrar.');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    // O estado "entrando" é do ViewModel; a View só o exibe.
+    final entrando = context.select<AuthViewModel, bool>((a) => a.entrando);
+
     return Scaffold(
       backgroundColor: AppTheme.verdeEscuro,
       body: SafeArea(
@@ -117,8 +121,8 @@ class _TelaAcessoPageState extends State<TelaAcessoPage> {
                             width: double.infinity,
                             height: 50,
                             child: FilledButton(
-                              onPressed: _entrando ? null : _entrar,
-                              child: _entrando
+                              onPressed: entrando ? null : _entrar,
+                              child: entrando
                                   ? const SizedBox(
                                 height: 20,
                                 width: 20,

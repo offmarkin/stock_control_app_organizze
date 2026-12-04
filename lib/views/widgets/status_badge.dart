@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/app_constants.dart';
 import '../../constants/app_theme.dart';
 import '../../models/enums.dart';
+import '../../models/produto.dart';
 
 /// Pílula colorida base das badges.
 class _Pilula extends StatelessWidget {
@@ -89,18 +89,21 @@ class StatusPedidoBadge extends StatelessWidget {
   }
 }
 
-/// Badge de saldo de estoque:
+/// Badge de saldo de estoque. Só escolhe a cor/texto: quem decide se o produto
+/// está zerado ou com estoque baixo é o próprio [Produto]
+/// (`zerado` / `estoqueBaixo`).
 ///  - vermelha: zerado
-///  - laranja: baixo (menos de [kEstoqueBaixoLimite] unidades)
+///  - laranja: estoque baixo
 ///  - verde: normal
 class EstoqueBadge extends StatelessWidget {
-  const EstoqueBadge({super.key, required this.quantidade});
+  const EstoqueBadge({super.key, required this.produto});
 
-  final int quantidade;
+  final Produto produto;
 
   @override
   Widget build(BuildContext context) {
-    if (quantidade <= 0) {
+    final quantidade = produto.quantidade;
+    if (produto.zerado) {
       return const _Pilula(
         texto: 'Zerado',
         fundo: AppTheme.perigoFundo,
@@ -108,7 +111,7 @@ class EstoqueBadge extends StatelessWidget {
         icone: Icons.error_outline,
       );
     }
-    if (quantidade < kEstoqueBaixoLimite) {
+    if (produto.estoqueBaixo) {
       return _Pilula(
         texto: 'Baixo · $quantidade un',
         fundo: AppTheme.alertaFundo,

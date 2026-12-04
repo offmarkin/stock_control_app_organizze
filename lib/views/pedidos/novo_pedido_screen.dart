@@ -40,7 +40,6 @@ class NovoPedidoScreen extends StatefulWidget {
 class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
   final GlobalKey<FormState> _itemFormKey = GlobalKey<FormState>();
   final TextEditingController _qtdCtrl = TextEditingController(text: '1');
-  Produto? _produto;
 
   @override
   void initState() {
@@ -59,22 +58,15 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
   }
 
   Future<void> _adicionarItem() async {
-    final vm = context.read<NovoPedidoViewModel>();
-    if (vm.cliente == null) {
-      AppSnackBar.aviso(context, 'Selecione o cliente antes de adicionar itens.');
-      return;
-    }
     if (!(_itemFormKey.currentState?.validate() ?? false)) return;
-    final produto = _produto;
-    if (produto == null) return;
+    final vm = context.read<NovoPedidoViewModel>();
 
-    final ok = await vm.adicionarItem(produto, int.parse(_qtdCtrl.text.trim()));
+    // As regras (cliente escolhido, produto escolhido, estoque) são do
+    // ViewModel/API; a View só converte o texto digitado e mostra o resultado.
+    final ok = await vm.adicionarItem(int.parse(_qtdCtrl.text.trim()));
     if (!mounted) return;
     if (ok) {
-      setState(() {
-        _produto = null;
-        _qtdCtrl.text = '1';
-      });
+      _qtdCtrl.text = '1'; // o ViewModel já limpou o produto selecionado
     } else {
       // Ex.: "Estoque insuficiente para o produto: Mouse" (vindo da API).
       AppSnackBar.erro(
@@ -161,7 +153,9 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
 
     final clienteSelecionado =
     clientes.contains(vm.cliente) ? vm.cliente : null;
-    final produtoSelecionado = produtos.contains(_produto) ? _produto : null;
+    final produtoSelecionado = produtos.contains(vm.produtoSelecionado)
+        ? vm.produtoSelecionado
+        : null;
     final itens = vm.itens;
 
     return PopScope(
@@ -238,7 +232,7 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
                                 ),
                               ),
                           ],
-                          onChanged: (p) => setState(() => _produto = p),
+                          onChanged: vm.selecionarProduto,
                           validator: (p) =>
                           p == null ? 'Selecione um produto.' : null,
                         ),

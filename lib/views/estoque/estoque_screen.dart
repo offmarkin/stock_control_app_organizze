@@ -22,8 +22,6 @@ class EstoqueScreen extends StatefulWidget {
 }
 
 class _EstoqueScreenState extends State<EstoqueScreen> {
-  bool _somenteAlertas = false;
-
   @override
   void initState() {
     super.initState();
@@ -47,11 +45,9 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
     final produtoVm = context.watch<ProdutoViewModel>();
     final estoqueVm = context.watch<EstoqueViewModel>();
 
-    // Menor saldo primeiro: os itens críticos ficam no topo.
-    final lista = [...produtoVm.produtos]
-      ..sort((a, b) => a.quantidade.compareTo(b.quantidade));
-    final visiveis =
-    _somenteAlertas ? lista.where((p) => p.emAlerta).toList() : lista;
+    // Ordenação (menor saldo primeiro) e filtro "somente alertas" vêm prontos
+    // do ViewModel.
+    final visiveis = estoqueVm.produtosPorSaldo;
 
     return Scaffold(
       appBar: AppBar(
@@ -96,8 +92,8 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
               alignment: Alignment.centerLeft,
               child: FilterChip(
                 label: const Text('Somente alertas'),
-                selected: _somenteAlertas,
-                onSelected: (v) => setState(() => _somenteAlertas = v),
+                selected: estoqueVm.somenteAlertas,
+                onSelected: estoqueVm.definirSomenteAlertas,
               ),
             ),
           ),
@@ -129,10 +125,10 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
           const SizedBox(height: 60),
           EstadoVazio(
             icone: Icons.warehouse_outlined,
-            titulo: _somenteAlertas
+            titulo: estoqueVm.somenteAlertas
                 ? 'Nenhum item em alerta'
                 : 'Nenhum produto cadastrado',
-            mensagem: _somenteAlertas
+            mensagem: estoqueVm.somenteAlertas
                 ? 'Todos os produtos estão com estoque saudável.'
                 : 'Cadastre produtos na aba Produtos.',
           ),
@@ -160,7 +156,7 @@ class _EstoqueScreenState extends State<EstoqueScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               subtitle: Text(produto.categoria?.nome ?? 'Sem categoria'),
-              trailing: EstoqueBadge(quantidade: produto.quantidade),
+              trailing: EstoqueBadge(produto: produto),
             ),
           );
         },

@@ -28,6 +28,10 @@ class Pedido {
 
   bool get aberto => status == StatusPedido.aberto;
 
+  /// Só um pedido ABERTO com valor a pagar pode receber pagamento
+  /// (a API exige pedido aberto e `valorPago` igual ao total).
+  bool get podeSerPago => aberto && valorTotal > 0;
+
   factory Pedido.fromJson(Map<String, dynamic> json) {
     final clienteJson = asMap(json['cliente']);
     return Pedido(

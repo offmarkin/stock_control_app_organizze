@@ -229,7 +229,7 @@ class _ProdutoCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  EstoqueBadge(quantidade: produto.quantidade),
+                  EstoqueBadge(produto: produto),
                 ],
               ),
             ],

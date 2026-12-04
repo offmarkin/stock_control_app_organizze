@@ -18,6 +18,17 @@ class PedidoViewModel extends BaseViewModel {
 
   UnmodifiableListView<Pedido> get pedidos => UnmodifiableListView(_pedidos);
 
+  /// Versão mais recente do pedido [id] na lista carregada (null se não existir).
+  /// A lista é recarregada após cada ação, então as telas de detalhe usam isto
+  /// para sempre mostrar o estado atual do pedido.
+  Pedido? pedidoPorId(int? id) {
+    if (id == null) return null;
+    for (final p in _pedidos) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
   // Contadores da Home.
   int get totalPedidos => _pedidos.length;
   int get totalAbertos =>

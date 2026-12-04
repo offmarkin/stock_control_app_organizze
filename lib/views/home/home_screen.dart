@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../viewmodels/categoria_viewmodel.dart';
-import '../../viewmodels/cliente_viewmodel.dart';
-import '../../viewmodels/fornecedor_viewmodel.dart';
-import '../../viewmodels/pedido_viewmodel.dart';
-import '../../viewmodels/produto_viewmodel.dart';
+import '../../viewmodels/home_viewmodel.dart';
 import '../estoque/estoque_screen.dart';
 import '../pedidos/pedidos_screen.dart';
 import '../perfil/perfil_screen.dart';
@@ -37,15 +33,9 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  /// Busca na API todas as listas usadas pelo app, em paralelo.
+  /// Pede ao [HomeViewModel] para carregar todas as listas do app.
   Future<void> _carregarTudo() async {
-    await Future.wait<bool>([
-      context.read<ProdutoViewModel>().carregar(),
-      context.read<PedidoViewModel>().carregar(),
-      context.read<CategoriaViewModel>().carregar(),
-      context.read<FornecedorViewModel>().carregar(),
-      context.read<ClienteViewModel>().carregar(),
-    ]);
+    await context.read<HomeViewModel>().carregarTudo();
   }
 
   @override

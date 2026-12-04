@@ -38,12 +38,16 @@ class NovoPedidoViewModel extends BaseViewModel {
   final PedidoViewModel _pedidoVm;
 
   Cliente? _cliente;
+  Produto? _produtoSelecionado;
   Pedido? _pedido;
   bool _finalizado = false;
 
   // ---------------------------------------------------------------- leitura
 
   Cliente? get cliente => _cliente;
+
+  /// Produto escolhido no formulário "Adicionar item" (antes de ir ao carrinho).
+  Produto? get produtoSelecionado => _produtoSelecionado;
   Pedido? get pedido => _pedido;
 
   /// true depois que o pedido já foi criado na API (cliente fica travado).
@@ -59,13 +63,15 @@ class NovoPedidoViewModel extends BaseViewModel {
   /// Existe um pedido criado que ainda não foi pago nem descartado.
   bool get temRascunho => pedidoCriado && !_finalizado;
 
-  bool get podeFinalizar => itens.isNotEmpty && total > 0 && !isLoading;
+  bool get podeFinalizar =>
+      (_pedido?.podeSerPago ?? false) && itens.isNotEmpty && !isLoading;
 
   // ----------------------------------------------------------------- comandos
 
   /// Zera o estado. Chamado quando a tela abre.
   void iniciar() {
     _cliente = null;
+    _produtoSelecionado = null;
     _pedido = null;
     _finalizado = false;
     limparErro();
@@ -78,18 +84,24 @@ class NovoPedidoViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  /// Adiciona [quantidade] unidades de [produto] ao pedido.
-  /// Retorna false (e preenche `errorMessage`) se a API recusar, por exemplo
-  /// por estoque insuficiente.
-  Future<bool> adicionarItem(Produto produto, int quantidade) =>
+  void selecionarProduto(Produto? produto) {
+    _produtoSelecionado = produto;
+    notifyListeners();
+  }
+
+  /// Adiciona [quantidade] unidades do [produtoSelecionado] ao pedido.
+  /// Retorna false (e preenche `errorMessage`) se faltar cliente ou produto, ou
+  /// se a API recusar, por exemplo por estoque insuficiente. Em caso de
+  /// sucesso a seleção de produto é limpa para o próximo item.
+  Future<bool> adicionarItem(int quantidade) =>
       executar(() async {
         final clienteId = _cliente?.id;
-        final produtoId = produto.id;
+        final produtoId = _produtoSelecionado?.id;
         if (clienteId == null) {
           throw const ApiException('Selecione o cliente antes de adicionar itens.');
         }
         if (produtoId == null) {
-          throw const ApiException('Produto inválido.');
+          throw const ApiException('Selecione um produto.');
         }
 
         // Cria o pedido (ABERTO, total 0) na primeira vez.
@@ -104,6 +116,7 @@ class NovoPedidoViewModel extends BaseViewModel {
           ),
         );
         await _sincronizar();
+        _produtoSelecionado = null;
       });
 
   /// Remove um item (a API devolve a quantidade ao estoque).

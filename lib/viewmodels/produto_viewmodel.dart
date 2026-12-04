@@ -35,11 +35,19 @@ class ProdutoViewModel extends BaseViewModel {
   int get totalEstoqueBaixo => _produtos.where((p) => p.estoqueBaixo).length;
   int get totalEmAlerta => _produtos.where((p) => p.emAlerta).length;
 
+  /// Produto com o [id] informado na lista carregada (null se não existir).
+  Produto? produtoPorId(int? id) {
+    if (id == null) return null;
+    for (final p in _produtos) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
   /// Nome do produto pelo id (usado para exibir itens de pedido, que só trazem o id).
   String nomeDoProduto(int? id) {
-    for (final p in _produtos) {
-      if (p.id == id) return p.nome;
-    }
+    final produto = produtoPorId(id);
+    if (produto != null) return produto.nome;
     return id == null ? 'Produto' : 'Produto #$id';
   }
 

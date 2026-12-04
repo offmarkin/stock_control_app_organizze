@@ -157,10 +157,7 @@ class _EstoqueSheetState extends State<EstoqueSheet> {
     final fornecedores = context.watch<FornecedorViewModel>().fornecedores;
 
     // Saldo sempre atualizado (o ViewModel recarrega após cada operação).
-    final atual = produtoVm.produtos.firstWhere(
-          (p) => p.id == widget.produto.id,
-      orElse: () => widget.produto,
-    );
+    final atual = produtoVm.produtoPorId(widget.produto.id) ?? widget.produto;
     final lotes = estoqueVm.lotesDoProduto(atual.id);
     final editando = _editando;
     final salvando = estoqueVm.isLoading;
@@ -187,7 +184,7 @@ class _EstoqueSheetState extends State<EstoqueSheet> {
             Row(
               children: [
                 const Text('Saldo atual: '),
-                EstoqueBadge(quantidade: atual.quantidade),
+                EstoqueBadge(produto: atual),
               ],
             ),
             const SizedBox(height: 18),
@@ -216,10 +213,12 @@ class _EstoqueSheetState extends State<EstoqueSheet> {
                       editando == null ? 'Quantidade que entrou' : 'Quantidade do lote',
                       prefixIcon: const Icon(Icons.add_box_outlined),
                     ),
-                    // Entrada nova precisa de pelo menos 1 unidade (regra da API).
+                    // O mínimo aceito (regra da API) é definido pelo ViewModel.
                     validator: (v) => Validators.inteiro(
                       v,
-                      minimo: editando == null ? 1 : 0,
+                      minimo: estoqueVm.quantidadeMinimaDoLote(
+                        novaEntrada: editando == null,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),

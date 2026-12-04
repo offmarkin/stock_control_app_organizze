@@ -24,6 +24,7 @@ import 'viewmodels/categoria_viewmodel.dart';
 import 'viewmodels/cliente_viewmodel.dart';
 import 'viewmodels/estoque_viewmodel.dart';
 import 'viewmodels/fornecedor_viewmodel.dart';
+import 'viewmodels/home_viewmodel.dart';
 import 'viewmodels/novo_pedido_viewmodel.dart';
 import 'viewmodels/pedido_viewmodel.dart';
 import 'viewmodels/produto_viewmodel.dart';
@@ -112,6 +113,17 @@ class _EstoquePedidosAppState extends State<EstoquePedidosApp> {
             _itemPedidoRepo,
             context.read<ProdutoViewModel>(),
             context.read<PedidoViewModel>(),
+          ),
+        ),
+
+        // Home: coordena o carregamento inicial de todas as listas.
+        ChangeNotifierProvider(
+          create: (context) => HomeViewModel(
+            context.read<ProdutoViewModel>(),
+            context.read<PedidoViewModel>(),
+            context.read<CategoriaViewModel>(),
+            context.read<FornecedorViewModel>(),
+            context.read<ClienteViewModel>(),
           ),
         ),
       ],

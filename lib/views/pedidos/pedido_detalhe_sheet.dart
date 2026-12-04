@@ -82,10 +82,7 @@ class _PedidoDetalheSheetState extends State<PedidoDetalheSheet> {
     final produtoVm = context.watch<ProdutoViewModel>();
 
     // Usa a versão mais recente do pedido (a lista é recarregada nas ações).
-    final pedido = pedidoVm.pedidos.firstWhere(
-          (p) => p.id == widget.pedido.id,
-      orElse: () => widget.pedido,
-    );
+    final pedido = pedidoVm.pedidoPorId(widget.pedido.id) ?? widget.pedido;
     final processando = pedidoVm.isLoading;
     final erro = _erro;
     final cliente = pedido.cliente;
@@ -183,7 +180,7 @@ class _PedidoDetalheSheetState extends State<PedidoDetalheSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: processando || pedido.valorTotal <= 0
+                    onPressed: (processando || !pedido.podeSerPago)
                         ? null
                         : () => _pagar(pedido),
                     icon: const Icon(Icons.payments_outlined),

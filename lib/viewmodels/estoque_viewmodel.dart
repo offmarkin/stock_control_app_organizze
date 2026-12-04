@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import '../models/estoque.dart';
+import '../models/produto.dart';
 import '../repositories/api_exception.dart';
 import '../repositories/estoque_repository.dart';
 import 'base_viewmodel.dart';
@@ -18,12 +19,37 @@ class EstoqueViewModel extends BaseViewModel {
   final EstoqueRepository _repo;
   final ProdutoViewModel _produtoVm;
   List<Estoque> _lotes = [];
+  bool _somenteAlertas = false;
 
   UnmodifiableListView<Estoque> get lotes => UnmodifiableListView(_lotes);
+
+  /// Filtro "Somente alertas" da tela de Estoque.
+  bool get somenteAlertas => _somenteAlertas;
+
+  void definirSomenteAlertas(bool valor) {
+    if (_somenteAlertas == valor) return;
+    _somenteAlertas = valor;
+    notifyListeners();
+  }
+
+  /// Produtos prontos para a tela de Estoque: menor saldo primeiro (os itens
+  /// críticos ficam no topo) e, se o filtro estiver ligado, só os em alerta
+  /// (zerados ou com estoque baixo).
+  List<Produto> get produtosPorSaldo {
+    final lista = [..._produtoVm.produtos]
+      ..sort((a, b) => a.quantidade.compareTo(b.quantidade));
+    return _somenteAlertas ? lista.where((p) => p.emAlerta).toList() : lista;
+  }
 
   /// Lotes registrados para um produto.
   List<Estoque> lotesDoProduto(int? produtoId) =>
       _lotes.where((l) => l.produtoId == produtoId).toList();
+
+  /// Menor quantidade aceita no formulário de lote: uma entrada nova precisa
+  /// de pelo menos 1 unidade (regra da API); o ajuste de um lote existente
+  /// pode zerá-lo.
+  int quantidadeMinimaDoLote({required bool novaEntrada}) =>
+      novaEntrada ? 1 : 0;
 
   /// Carrega saldos (produtos) e lotes.
   Future<bool> carregar() => executar(() async {
