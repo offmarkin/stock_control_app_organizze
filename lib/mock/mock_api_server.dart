@@ -17,7 +17,7 @@ import '../services/api_client.dart';
 ///    e volta ao remover item;
 ///  - SKU e CPF duplicados (400); CNPJ duplicado e exclusão de registro em uso (409);
 ///  - pagamento só em pedido ABERTO e com valor igual ao total;
-///  - cancelar só pedido ABERTO (e, como na API, NÃO devolve o estoque);
+///  - cancelar só pedido ABERTO, e a quantidade dos itens volta ao estoque;
 ///  - lote de estoque não pode ser apagado se o saldo ficaria negativo;
 ///  - respostas com os mesmos campos dos DTOs (o produto NÃO devolve sku/unidade).
 ///
@@ -454,12 +454,12 @@ class MockApiServer {
   // -------------------------------------------------------------- produtos
 
   http.Response _produtosRota(
-    String m,
-    int? id,
-    String? sub,
-    Map<String, String> query,
-    Map<String, dynamic>? b,
-  ) {
+      String m,
+      int? id,
+      String? sub,
+      Map<String, String> query,
+      Map<String, dynamic>? b,
+      ) {
     if (m == 'GET' && id == null)
       return _ok(_produtos.map(_produtoJson).toList());
     if (m == 'GET' && id != null) return _ok(_produtoJson(_produto(id)));
@@ -519,7 +519,7 @@ class MockApiServer {
       final p = _produto(id);
       final emUso =
           _itens.any((i) => i.produtoId == p.id) ||
-          _lotes.any((l) => l.produtoId == p.id);
+              _lotes.any((l) => l.produtoId == p.id);
       if (emUso) throw _conflito();
       _produtos.remove(p);
       return _semConteudo();
@@ -650,11 +650,11 @@ class MockApiServer {
   // --------------------------------------------------------------- pedidos
 
   http.Response _pedidosRota(
-    String m,
-    int? id,
-    String? sub,
-    Map<String, dynamic>? b,
-  ) {
+      String m,
+      int? id,
+      String? sub,
+      Map<String, dynamic>? b,
+      ) {
     if (m == 'GET' && id == null)
       return _ok(_pedidos.map(_pedidoJson).toList());
     if (m == 'GET' && id != null) return _ok(_pedidoJson(_pedido(id)));
@@ -684,14 +684,18 @@ class MockApiServer {
       if (p.status != 'ABERTO') {
         throw _ErroApi(400, 'Apenas pedidos ABERTOs podem ser cancelados.');
       }
-      p.status = 'CANCELADO'; // como na API, não devolve o estoque dos itens
+      // Como na API: a quantidade reservada por cada item volta ao produto.
+      for (final item in _itens.where((i) => i.pedidoId == p.id)) {
+        _produto(item.produtoId).qtd += item.qtd;
+      }
+      p.status = 'CANCELADO';
       return _ok(_pedidoJson(p));
     }
     if (m == 'DELETE' && id != null) {
       final p = _pedido(id);
       if (_pagamentos.any((pg) => pg.pedidoId == p.id)) throw _conflito();
       _itens.removeWhere(
-        (i) => i.pedidoId == p.id,
+            (i) => i.pedidoId == p.id,
       ); // cascade ALL (sem devolver estoque)
       _pedidos.remove(p);
       return _semConteudo();
@@ -817,7 +821,7 @@ class MockApiServer {
         throw _ErroApi(
           400,
           'O valor pago ($valor) diverge do valor total do pedido '
-          '(${(pedido.totalCent / 100).toStringAsFixed(2)}).',
+              '(${(pedido.totalCent / 100).toStringAsFixed(2)}).',
         );
       }
       final pagamento = _Pagamento(
@@ -862,28 +866,28 @@ class MockApiServer {
   // ------------------------------------------------------- busca por id (404)
 
   _Categoria _categoria(int id) => _categorias.firstWhere(
-    (c) => c.id == id,
+        (c) => c.id == id,
     orElse: () => throw _ErroApi(404, 'Categoria não encontrada com o ID: $id'),
   );
 
   _Fornecedor _fornecedor(int id) => _fornecedores.firstWhere(
-    (f) => f.id == id,
+        (f) => f.id == id,
     orElse: () =>
-        throw _ErroApi(404, 'Fornecedor não encontrado com o ID: $id'),
+    throw _ErroApi(404, 'Fornecedor não encontrado com o ID: $id'),
   );
 
   _Cliente _cliente(int id) => _clientes.firstWhere(
-    (c) => c.id == id,
+        (c) => c.id == id,
     orElse: () => throw _ErroApi(404, 'Cliente não encontrado com o ID: $id'),
   );
 
   _Produto _produto(int id) => _produtos.firstWhere(
-    (p) => p.id == id,
+        (p) => p.id == id,
     orElse: () => throw _ErroApi(404, 'Produto não encontrado com o ID: $id'),
   );
 
   _Lote _lote(int id, {bool antigo = false}) => _lotes.firstWhere(
-    (l) => l.id == id,
+        (l) => l.id == id,
     orElse: () => throw _ErroApi(
       404,
       antigo
@@ -893,18 +897,18 @@ class MockApiServer {
   );
 
   _Pedido _pedido(int id) => _pedidos.firstWhere(
-    (p) => p.id == id,
+        (p) => p.id == id,
     orElse: () => throw _ErroApi(404, 'Pedido não encontrado com o ID: $id'),
   );
 
   _Item _item(int id) => _itens.firstWhere(
-    (i) => i.id == id,
+        (i) => i.id == id,
     orElse: () =>
-        throw _ErroApi(404, 'ItemPedido não encontrado com o ID: $id'),
+    throw _ErroApi(404, 'ItemPedido não encontrado com o ID: $id'),
   );
 
   _Pagamento _pagamento(int id) => _pagamentos.firstWhere(
-    (p) => p.id == id,
+        (p) => p.id == id,
     orElse: () => throw _ErroApi(404, 'Pagamento não encontrado com o ID: $id'),
   );
 
@@ -976,8 +980,8 @@ class MockApiServer {
 
   String _dataApi(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
+          '${d.month.toString().padLeft(2, '0')}-'
+          '${d.day.toString().padLeft(2, '0')}';
 
   /// Valores em dinheiro ficam em centavos (inteiros) para não acumular erro de ponto flutuante.
   int _centavos(num valor) => (valor * 100).round();
@@ -1083,15 +1087,15 @@ class _Produto {
 
 class _Lote {
   _Lote(
-    this.id,
-    this.qtd,
-    this.min,
-    this.localizacao,
-    this.notaFiscal,
-    this.dataEntrada,
-    this.produtoId,
-    this.fornecedorId,
-  );
+      this.id,
+      this.qtd,
+      this.min,
+      this.localizacao,
+      this.notaFiscal,
+      this.dataEntrada,
+      this.produtoId,
+      this.fornecedorId,
+      );
 
   final int id;
   int qtd;
@@ -1131,13 +1135,13 @@ class _Item {
 
 class _Pagamento {
   _Pagamento(
-    this.id,
-    this.metodo,
-    this.data,
-    this.status,
-    this.valorCent,
-    this.pedidoId,
-  );
+      this.id,
+      this.metodo,
+      this.data,
+      this.status,
+      this.valorCent,
+      this.pedidoId,
+      );
 
   final int id;
   String metodo;
