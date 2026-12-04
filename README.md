@@ -1,5 +1,9 @@
-# 📦ORGANIZZE  📦
-# 📦 Sistema de Controle de Estoque e Pedidos
+<p align="center">
+  <img src="./logo_organizze.jpeg" alt="Logo Organizze" width="250">
+</p>
+
+<h1 align="center">📦 ORGANIZZE</h1>
+<h3 align="center">Sistema de Controle de Estoque e Pedidos</h3>
 
 Disciplina: Programação para Dispositivos Móveis
 
