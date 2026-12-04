@@ -1,6 +1,9 @@
 <p align="center">
-  <img src="assets/logo_organizze.webp" alt="Logo Organizze" width="250">
+  <img src="./logo_organizze.jpeg" alt="Logo Organizze" width="250">
 </p>
+
+<h1 align="center">📦 ORGANIZZE</h1>
+<h3 align="center">Sistema de Controle de Estoque e Pedidos</h3>
 
 <h1 align="center">📦 ORGANIZZE</h1>
 <h3 align="center">Sistema de Controle de Estoque e Pedidos</h3>
