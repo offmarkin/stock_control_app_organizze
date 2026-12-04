@@ -43,7 +43,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
     if (ok) {
       AppSnackBar.sucesso(context, 'Categoria excluída.');
     } else {
-      // Ex.: 409 "Conflito de integridade..." quando há produtos nesta categoria.
+      // Ex.: 409 "Não é possível excluir a categoria: possui 4 produtos vinculados."
       AppSnackBar.erro(
           context, vm.errorMessage ?? 'Não foi possível excluir a categoria.');
       vm.limparErro();
