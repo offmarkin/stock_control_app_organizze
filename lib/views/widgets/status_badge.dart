@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_theme.dart';
 import '../../models/enums.dart';
 import '../../models/produto.dart';
+import '../extensions/model_apresentacao.dart';
 
 /// Pílula colorida base das badges.
 class _Pilula extends StatelessWidget {

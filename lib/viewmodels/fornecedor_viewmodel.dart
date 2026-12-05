@@ -14,13 +14,45 @@ class FornecedorViewModel extends BaseViewModel {
   UnmodifiableListView<Fornecedor> get fornecedores =>
       UnmodifiableListView(_fornecedores);
 
+  // ------------------------------------------------------- validação (View)
+
+  String? validarRazaoSocial(String? valor) =>
+      obrigatorio(valor, 'A razão social');
+
+  /// CNPJ obrigatório; a regra dos 14 dígitos é do Model [Fornecedor].
+  String? validarCnpj(String? valor) {
+    final vazio = obrigatorio(valor, 'O CNPJ');
+    if (vazio != null) return vazio;
+    if (!Fornecedor.cnpjValido(valor!)) {
+      return 'O CNPJ deve conter exatamente ${Fornecedor.cnpjDigitos} dígitos.';
+    }
+    return null;
+  }
+
+  String? validarContato(String? valor) =>
+      obrigatorio(valor, 'O contato do vendedor');
+
+  // ----------------------------------------------------------------- comandos
+
   Future<bool> carregar() => executar(() async {
     _fornecedores = await _repo.listar();
     _ordenar();
   });
 
-  /// Cria (id nulo) ou atualiza (id preenchido) e recarrega a lista.
-  Future<bool> salvar(Fornecedor fornecedor) => executar(() async {
+  /// Cria (id nulo) ou atualiza (id preenchido) a partir dos textos digitados
+  /// e recarrega a lista. O [Fornecedor] é montado aqui, não na View.
+  Future<bool> salvar({
+    int? id,
+    required String cnpj,
+    required String razaoSocial,
+    required String contato,
+  }) => executar(() async {
+    final fornecedor = Fornecedor(
+      id: id,
+      cnpj: cnpj,
+      razaoSocial: razaoSocial,
+      contatoVendedor: contato,
+    );
     if (fornecedor.id == null) {
       await _repo.criar(fornecedor);
     } else {

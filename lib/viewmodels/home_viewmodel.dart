@@ -1,39 +1,29 @@
+import '../repositories/pedido_repository.dart';
+import '../repositories/produto_repository.dart';
 import 'base_viewmodel.dart';
-import 'categoria_viewmodel.dart';
-import 'cliente_viewmodel.dart';
-import 'fornecedor_viewmodel.dart';
-import 'pedido_viewmodel.dart';
-import 'produto_viewmodel.dart';
 
-/// ViewModel da Home: coordena o carregamento inicial (e o "puxar para
-/// atualizar") de todas as listas usadas pelo app, para que a View não precise
-/// conhecer cada ViewModel nem decidir o que carregar.
+/// ViewModel da Home: dispara o carregamento inicial (e o "puxar para
+/// atualizar") dos dados que os contadores do painel usam, para que a View não
+/// precise saber o que carregar.
 ///
-/// Cada ViewModel continua dono do seu estado e do seu `errorMessage`; este só
-/// dispara os comandos de carga.
+/// Não depende de outros ViewModels: pede os dados aos repositórios, que
+/// guardam o resultado em cache e avisam quem observa (ProdutoViewModel e
+/// PedidoViewModel, que alimentam os contadores). As demais listas
+/// (categorias, fornecedores, clientes) são carregadas pelas telas que as usam.
+///
+/// O [errorMessage] daqui é o erro do painel, independente do erro das outras
+/// telas.
 class HomeViewModel extends BaseViewModel {
-  HomeViewModel(
-    this._produtoVm,
-    this._pedidoVm,
-    this._categoriaVm,
-    this._fornecedorVm,
-    this._clienteVm,
-  );
+  HomeViewModel(this._produtoRepo, this._pedidoRepo);
 
-  final ProdutoViewModel _produtoVm;
-  final PedidoViewModel _pedidoVm;
-  final CategoriaViewModel _categoriaVm;
-  final FornecedorViewModel _fornecedorVm;
-  final ClienteViewModel _clienteVm;
+  final ProdutoRepository _produtoRepo;
+  final PedidoRepository _pedidoRepo;
 
-  /// Busca na API todas as listas usadas pelo app, em paralelo.
+  /// Busca na API produtos e pedidos, em paralelo.
   Future<bool> carregarTudo() => executar(() async {
-        await Future.wait<bool>([
-          _produtoVm.carregar(),
-          _pedidoVm.carregar(),
-          _categoriaVm.carregar(),
-          _fornecedorVm.carregar(),
-          _clienteVm.carregar(),
+        await Future.wait<Object>([
+          _produtoRepo.listar(),
+          _pedidoRepo.listar(),
         ]);
       });
 }

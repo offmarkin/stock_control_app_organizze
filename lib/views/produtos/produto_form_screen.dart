@@ -5,8 +5,6 @@ import 'package:provider/provider.dart';
 import '../../constants/app_theme.dart';
 import '../../models/categoria.dart';
 import '../../models/produto.dart';
-import '../../utils/formatters.dart';
-import '../../utils/validators.dart';
 import '../../viewmodels/categoria_viewmodel.dart';
 import '../../viewmodels/produto_viewmodel.dart';
 import '../widgets/app_snackbar.dart';
@@ -71,21 +69,19 @@ class _ProdutoFormScreenState extends State<ProdutoFormScreen> {
 
   Future<void> _salvar() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final categoria = _categoria;
-    if (categoria == null) return; // o validator do dropdown já avisou
-
     final vm = context.read<ProdutoViewModel>();
-    final produto = Produto(
-      id: widget.produto?.id,
-      nome: _nomeCtrl.text.trim(),
-      sku: _skuCtrl.text.trim(),
-      preco: Formatters.lerPreco(_precoCtrl.text) ?? 0,
-      quantidade: int.parse(_qtdCtrl.text.trim()),
-      categoria: categoria,
-      unidadeMedida: _unidade,
-    );
 
-    final ok = await vm.salvar(produto);
+    // A View só entrega o que foi digitado; quem converte os textos e monta o
+    // Produto é o ViewModel.
+    final ok = await vm.salvar(
+      id: widget.produto?.id,
+      nome: _nomeCtrl.text,
+      sku: _skuCtrl.text,
+      preco: _precoCtrl.text,
+      quantidade: _qtdCtrl.text,
+      unidadeMedida: _unidade,
+      categoria: _categoria,
+    );
     if (!mounted) return;
     if (ok) {
       AppSnackBar.sucesso(
@@ -125,7 +121,8 @@ class _ProdutoFormScreenState extends State<ProdutoFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final salvando = context.watch<ProdutoViewModel>().isLoading;
+    final produtoVm = context.watch<ProdutoViewModel>();
+    final salvando = produtoVm.isLoading;
     final categorias = context.watch<CategoriaViewModel>().categorias;
     // O Dropdown exige que o valor exista na lista; se a categoria do produto
     // ainda não chegou da API, mostramos o campo vazio até carregar.
@@ -183,7 +180,7 @@ class _ProdutoFormScreenState extends State<ProdutoFormScreen> {
                 textInputAction: TextInputAction.next,
                 decoration: AppTheme.input('Nome',
                     prefixIcon: const Icon(Icons.label_outline)),
-                validator: (v) => Validators.obrigatorio(v, 'O nome'),
+                validator: produtoVm.validarNome,
               ),
               const SizedBox(height: 14),
               TextFormField(
@@ -194,7 +191,7 @@ class _ProdutoFormScreenState extends State<ProdutoFormScreen> {
                     hint: 'Ex: MOUSE-001',
                     helper: 'Código único do produto (máx. 20 caracteres).',
                     prefixIcon: const Icon(Icons.qr_code_2)),
-                validator: (v) => Validators.tamanhoMaximo(v, 20, 'O SKU'),
+                validator: produtoVm.validarSku,
               ),
               const SizedBox(height: 14),
               TextFormField(
@@ -208,7 +205,7 @@ class _ProdutoFormScreenState extends State<ProdutoFormScreen> {
                 decoration: AppTheme.input('Preço de venda (R\$)',
                     hint: '0,00',
                     prefixIcon: const Icon(Icons.attach_money)),
-                validator: Validators.preco,
+                validator: produtoVm.validarPreco,
               ),
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
@@ -234,7 +231,7 @@ class _ProdutoFormScreenState extends State<ProdutoFormScreen> {
                   _editando ? 'Quantidade em estoque' : 'Quantidade inicial em estoque',
                   prefixIcon: const Icon(Icons.numbers),
                 ),
-                validator: (v) => Validators.inteiro(v, minimo: 0),
+                validator: produtoVm.validarQuantidade,
               ),
               const SizedBox(height: 14),
               // Categorias carregadas dinamicamente da API.
@@ -257,7 +254,7 @@ class _ProdutoFormScreenState extends State<ProdutoFormScreen> {
                     ),
                 ],
                 onChanged: (c) => setState(() => _categoria = c),
-                validator: (c) => c == null ? 'Selecione uma categoria.' : null,
+                validator: produtoVm.validarCategoria,
               ),
               const SizedBox(height: 24),
               SizedBox(

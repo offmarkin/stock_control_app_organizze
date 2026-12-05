@@ -4,11 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../constants/app_theme.dart';
 import '../../models/fornecedor.dart';
-import '../../utils/validators.dart';
 import '../../viewmodels/fornecedor_viewmodel.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/cadastro_lista.dart';
 import '../widgets/form_sheet.dart';
+import '../extensions/model_apresentacao.dart';
 
 /// CRUD de fornecedores: listagem + modal de cadastro/edição.
 /// A API exige CNPJ (14 dígitos), razão social e contato do vendedor.
@@ -113,12 +113,12 @@ class _FornecedorFormState extends State<_FornecedorForm> {
     final vm = context.read<FornecedorViewModel>();
     setState(() => _erro = null);
 
-    final ok = await vm.salvar(Fornecedor(
+    final ok = await vm.salvar(
       id: widget.fornecedor?.id,
       cnpj: _cnpjCtrl.text,
       razaoSocial: _razaoCtrl.text,
-      contatoVendedor: _contatoCtrl.text,
-    ));
+      contato: _contatoCtrl.text,
+    );
     if (!mounted) return;
 
     if (ok) {
@@ -140,7 +140,8 @@ class _FornecedorFormState extends State<_FornecedorForm> {
 
   @override
   Widget build(BuildContext context) {
-    final salvando = context.watch<FornecedorViewModel>().isLoading;
+    final vm = context.watch<FornecedorViewModel>();
+    final salvando = vm.isLoading;
     return FormSheet(
       titulo: _editando ? 'Editar fornecedor' : 'Novo fornecedor',
       formKey: _formKey,
@@ -156,7 +157,7 @@ class _FornecedorFormState extends State<_FornecedorForm> {
             'Nome / Razão social',
             prefixIcon: const Icon(Icons.business_outlined),
           ),
-          validator: (v) => Validators.obrigatorio(v, 'A razão social'),
+          validator: vm.validarRazaoSocial,
         ),
         TextFormField(
           controller: _cnpjCtrl,
@@ -171,7 +172,7 @@ class _FornecedorFormState extends State<_FornecedorForm> {
             hint: 'Somente números (14 dígitos)',
             prefixIcon: const Icon(Icons.badge_outlined),
           ),
-          validator: Validators.cnpj,
+          validator: vm.validarCnpj,
         ),
         TextFormField(
           controller: _contatoCtrl,
@@ -181,7 +182,7 @@ class _FornecedorFormState extends State<_FornecedorForm> {
             hint: 'Telefone, e-mail ou nome',
             prefixIcon: const Icon(Icons.contact_phone_outlined),
           ),
-          validator: (v) => Validators.obrigatorio(v, 'O contato do vendedor'),
+          validator: vm.validarContato,
         ),
       ],
     );

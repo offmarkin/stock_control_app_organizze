@@ -32,6 +32,19 @@ class Produto {
   final String? sku;
   final String? unidadeMedida;
 
+  /// Tamanho máximo do SKU (regra da API).
+  static const int skuTamanhoMaximo = 20;
+
+  /// Regra de negócio: SKU preenchido e com no máximo [skuTamanhoMaximo]
+  /// caracteres.
+  static bool skuValido(String valor) {
+    final sku = valor.trim();
+    return sku.isNotEmpty && sku.length <= skuTamanhoMaximo;
+  }
+
+  /// Regra de negócio: o preço não pode ser negativo.
+  static bool precoValido(double preco) => preco >= 0;
+
   /// Sem nenhuma unidade disponível.
   bool get zerado => quantidade <= 0;
 

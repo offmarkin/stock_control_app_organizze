@@ -34,6 +34,11 @@ class Estoque {
   /// Mesma regra do backend: quantidade atual <= quantidade mínima.
   bool get abaixoDoMinimo => quantidadeAtual <= quantidadeMinima;
 
+  /// Menor quantidade aceita num lote: uma entrada nova precisa de pelo menos
+  /// 1 unidade (regra da API); o ajuste de um lote existente pode zerá-lo.
+  static int quantidadeMinimaPermitida({required bool novaEntrada}) =>
+      novaEntrada ? 1 : 0;
+
   factory Estoque.fromJson(Map<String, dynamic> json) {
     final produtoJson = asMap(json['produto']);
     final produto = produtoJson == null ? null : Produto.fromJson(produtoJson);

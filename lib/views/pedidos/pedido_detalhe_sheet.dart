@@ -10,6 +10,7 @@ import '../widgets/confirm_dialog.dart';
 import '../widgets/estado_widgets.dart';
 import '../widgets/status_badge.dart';
 import 'pagamento_sheet.dart';
+import '../extensions/model_apresentacao.dart';
 
 /// Detalhes de um pedido (itens, total, status) com as ações possíveis:
 /// pedidos ABERTO podem ser pagos ou cancelados.

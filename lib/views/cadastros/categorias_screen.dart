@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../constants/app_theme.dart';
 import '../../models/categoria.dart';
-import '../../utils/validators.dart';
 import '../../viewmodels/categoria_viewmodel.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/cadastro_lista.dart';
@@ -105,9 +104,7 @@ class _CategoriaFormState extends State<_CategoriaForm> {
     final vm = context.read<CategoriaViewModel>();
     setState(() => _erro = null);
 
-    final ok = await vm.salvar(
-      Categoria(id: widget.categoria?.id, nome: _nomeCtrl.text),
-    );
+    final ok = await vm.salvar(id: widget.categoria?.id, nome: _nomeCtrl.text);
     if (!mounted) return;
 
     if (ok) {
@@ -129,7 +126,8 @@ class _CategoriaFormState extends State<_CategoriaForm> {
 
   @override
   Widget build(BuildContext context) {
-    final salvando = context.watch<CategoriaViewModel>().isLoading;
+    final vm = context.watch<CategoriaViewModel>();
+    final salvando = vm.isLoading;
     return FormSheet(
       titulo: _editando ? 'Editar categoria' : 'Nova categoria',
       formKey: _formKey,
@@ -144,7 +142,7 @@ class _CategoriaFormState extends State<_CategoriaForm> {
             'Nome da categoria',
             prefixIcon: const Icon(Icons.category_outlined),
           ),
-          validator: Validators.nomeCategoria,
+          validator: vm.validarNome,
         ),
       ],
     );

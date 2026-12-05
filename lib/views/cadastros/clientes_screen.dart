@@ -4,11 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../constants/app_theme.dart';
 import '../../models/cliente.dart';
-import '../../utils/validators.dart';
 import '../../viewmodels/cliente_viewmodel.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/cadastro_lista.dart';
 import '../widgets/form_sheet.dart';
+import '../extensions/model_apresentacao.dart';
 
 /// CRUD de clientes: listagem + modal de cadastro/edição.
 /// A API guarda apenas CPF (11 dígitos) e endereço completo.
@@ -110,11 +110,11 @@ class _ClienteFormState extends State<_ClienteForm> {
     final vm = context.read<ClienteViewModel>();
     setState(() => _erro = null);
 
-    final ok = await vm.salvar(Cliente(
+    final ok = await vm.salvar(
       id: widget.cliente?.id,
       cpf: _cpfCtrl.text,
-      enderecoCompleto: _enderecoCtrl.text,
-    ));
+      endereco: _enderecoCtrl.text,
+    );
     if (!mounted) return;
 
     if (ok) {
@@ -135,7 +135,8 @@ class _ClienteFormState extends State<_ClienteForm> {
 
   @override
   Widget build(BuildContext context) {
-    final salvando = context.watch<ClienteViewModel>().isLoading;
+    final vm = context.watch<ClienteViewModel>();
+    final salvando = vm.isLoading;
     return FormSheet(
       titulo: _editando ? 'Editar cliente' : 'Novo cliente',
       formKey: _formKey,
@@ -156,7 +157,7 @@ class _ClienteFormState extends State<_ClienteForm> {
             hint: 'Somente números (11 dígitos)',
             prefixIcon: const Icon(Icons.badge_outlined),
           ),
-          validator: Validators.cpf,
+          validator: vm.validarCpf,
         ),
         TextFormField(
           controller: _enderecoCtrl,
@@ -167,7 +168,7 @@ class _ClienteFormState extends State<_ClienteForm> {
             'Endereço completo',
             prefixIcon: const Icon(Icons.home_outlined),
           ),
-          validator: (v) => Validators.obrigatorio(v, 'O endereço'),
+          validator: vm.validarEndereco,
         ),
       ],
     );

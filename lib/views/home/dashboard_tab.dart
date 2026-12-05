@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../constants/app_theme.dart';
 import '../../viewmodels/auth_viewmodel.dart';
+import '../../viewmodels/home_viewmodel.dart';
 import '../../viewmodels/pedido_viewmodel.dart';
 import '../../viewmodels/produto_viewmodel.dart';
 import '../pedidos/novo_pedido_screen.dart';
@@ -31,7 +32,8 @@ class DashboardTab extends StatelessWidget {
     final auth = context.watch<AuthViewModel>();
     final produtoVm = context.watch<ProdutoViewModel>();
     final pedidoVm = context.watch<PedidoViewModel>();
-    final erro = produtoVm.errorMessage ?? pedidoVm.errorMessage;
+    // O erro do painel é o da carga da Home, não o das outras telas.
+    final erro = context.watch<HomeViewModel>().errorMessage;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Controle de Estoque e Pedidos')),

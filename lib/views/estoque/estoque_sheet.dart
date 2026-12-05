@@ -7,7 +7,6 @@ import '../../constants/app_theme.dart';
 import '../../models/estoque.dart';
 import '../../models/fornecedor.dart';
 import '../../models/produto.dart';
-import '../../utils/validators.dart';
 import '../../viewmodels/estoque_viewmodel.dart';
 import '../../viewmodels/fornecedor_viewmodel.dart';
 import '../../viewmodels/produto_viewmodel.dart';
@@ -87,25 +86,21 @@ class _EstoqueSheetState extends State<EstoqueSheet> {
 
   Future<void> _salvar() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final fornecedor = _fornecedor;
-    if (fornecedor == null) return; // o validator do dropdown já avisou
-
     final vm = context.read<EstoqueViewModel>();
     final editando = _editando;
-    final dados = Estoque(
-      id: editando?.id,
-      quantidadeAtual: int.parse(_qtdCtrl.text.trim()),
-      quantidadeMinima: int.parse(_minCtrl.text.trim()),
-      localizacao: _localCtrl.text.trim(),
-      produtoId: widget.produto.id,
-      fornecedorId: fornecedor.id,
-      notaFiscal: _nfCtrl.text.trim(),
-    );
 
     setState(() => _erro = null);
-    final ok = editando == null
-        ? await vm.registrarEntrada(dados)
-        : await vm.atualizarLote(dados);
+    // A View entrega os textos digitados; o ViewModel converte e monta o lote
+    // (nova entrada quando `loteId` é nulo, ajuste quando vem preenchido).
+    final ok = await vm.salvarLote(
+      loteId: editando?.id,
+      produtoId: widget.produto.id,
+      quantidade: _qtdCtrl.text,
+      quantidadeMinima: _minCtrl.text,
+      localizacao: _localCtrl.text,
+      notaFiscal: _nfCtrl.text,
+      fornecedor: _fornecedor,
+    );
     if (!mounted) return;
 
     if (ok) {
@@ -213,12 +208,10 @@ class _EstoqueSheetState extends State<EstoqueSheet> {
                       editando == null ? 'Quantidade que entrou' : 'Quantidade do lote',
                       prefixIcon: const Icon(Icons.add_box_outlined),
                     ),
-                    // O mínimo aceito (regra da API) é definido pelo ViewModel.
-                    validator: (v) => Validators.inteiro(
+                    // O mínimo aceito (regra da API) é decidido pelo ViewModel.
+                    validator: (v) => estoqueVm.validarQuantidade(
                       v,
-                      minimo: estoqueVm.quantidadeMinimaDoLote(
-                        novaEntrada: editando == null,
-                      ),
+                      novaEntrada: editando == null,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -231,8 +224,7 @@ class _EstoqueSheetState extends State<EstoqueSheet> {
                       'Quantidade mínima',
                       prefixIcon: const Icon(Icons.low_priority),
                     ),
-                    validator: (v) =>
-                        Validators.inteiro(v, minimo: 0, campo: 'A quantidade mínima'),
+                    validator: estoqueVm.validarQuantidadeMinima,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -243,7 +235,7 @@ class _EstoqueSheetState extends State<EstoqueSheet> {
                       hint: 'Ex: Prateleira A3',
                       prefixIcon: const Icon(Icons.place_outlined),
                     ),
-                    validator: (v) => Validators.obrigatorio(v, 'A localização'),
+                    validator: estoqueVm.validarLocalizacao,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -253,7 +245,7 @@ class _EstoqueSheetState extends State<EstoqueSheet> {
                       'Nota fiscal',
                       prefixIcon: const Icon(Icons.receipt_long_outlined),
                     ),
-                    validator: (v) => Validators.obrigatorio(v, 'A nota fiscal'),
+                    validator: estoqueVm.validarNotaFiscal,
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<Fornecedor>(
@@ -276,8 +268,7 @@ class _EstoqueSheetState extends State<EstoqueSheet> {
                         ),
                     ],
                     onChanged: (f) => setState(() => _fornecedor = f),
-                    validator: (f) =>
-                    f == null ? 'Selecione o fornecedor.' : null,
+                    validator: estoqueVm.validarFornecedor,
                   ),
                 ],
               ),

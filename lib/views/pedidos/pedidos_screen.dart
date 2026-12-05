@@ -9,6 +9,7 @@ import '../widgets/estado_widgets.dart';
 import '../widgets/status_badge.dart';
 import 'novo_pedido_screen.dart';
 import 'pedido_detalhe_sheet.dart';
+import '../extensions/model_apresentacao.dart';
 
 /// Listagem de pedidos: ID, cliente, valor total, data e badge colorida de status.
 class PedidosScreen extends StatefulWidget {

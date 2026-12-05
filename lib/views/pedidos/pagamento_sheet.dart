@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_theme.dart';
 import '../../models/enums.dart';
 import '../../utils/formatters.dart';
+import '../extensions/model_apresentacao.dart';
 
 /// Abre o modal de escolha da forma de pagamento.
 /// Devolve o [MetodoPagamento] escolhido, ou null se o usuário fechar o modal.

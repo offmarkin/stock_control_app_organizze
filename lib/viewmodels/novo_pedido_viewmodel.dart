@@ -8,9 +8,10 @@ import '../models/produto.dart';
 import '../repositories/api_exception.dart';
 import '../repositories/item_pedido_repository.dart';
 import '../repositories/pedido_repository.dart';
+import '../repositories/produto_repository.dart';
+import '../usecases/pagar_pedido_use_case.dart';
 import 'base_viewmodel.dart';
-import 'pedido_viewmodel.dart';
-import 'produto_viewmodel.dart';
+import 'erro_de_validacao.dart';
 
 /// Estado do fluxo "Novo pedido".
 ///
@@ -21,21 +22,25 @@ import 'produto_viewmodel.dart';
 ///     responde 400 "Estoque insuficiente..." e a mensagem vai para `errorMessage`.
 ///  3. Depois de cada mudança o pedido é relido (GET /pedidos/{id}); assim
 ///     itens, subtotais e total mostrados são sempre os do servidor.
-///  4. Finalizar = POST /pagamentos (o pedido passa para PAGO).
+///  4. Finalizar = POST /pagamentos (o pedido passa para PAGO), pelo
+///     [PagarPedidoUseCase].
 ///  5. Sair sem finalizar = descartar: remove os itens (devolvendo o estoque) e
 ///     exclui o pedido em rascunho.
+///
+/// Este ViewModel não conhece os outros: para atualizar saldos e a lista de
+/// pedidos ele pede aos repositórios, que avisam quem observa.
 class NovoPedidoViewModel extends BaseViewModel {
   NovoPedidoViewModel(
-      this._pedidoRepo,
-      this._itemRepo,
-      this._produtoVm,
-      this._pedidoVm,
-      );
+    this._pedidoRepo,
+    this._itemRepo,
+    this._produtoRepo,
+    this._pagarPedido,
+  );
 
   final PedidoRepository _pedidoRepo;
   final ItemPedidoRepository _itemRepo;
-  final ProdutoViewModel _produtoVm;
-  final PedidoViewModel _pedidoVm;
+  final ProdutoRepository _produtoRepo;
+  final PagarPedidoUseCase _pagarPedido;
 
   Cliente? _cliente;
   Produto? _produtoSelecionado;
@@ -66,6 +71,14 @@ class NovoPedidoViewModel extends BaseViewModel {
   bool get podeFinalizar =>
       (_pedido?.podeSerPago ?? false) && itens.isNotEmpty && !isLoading;
 
+  // ------------------------------------------------------- validação (View)
+
+  /// Quantidade do item: inteiro de pelo menos 1.
+  String? validarQuantidade(String? valor) => inteiroMinimo(valor, minimo: 1);
+
+  String? validarProduto(Produto? produto) =>
+      produto == null ? 'Selecione um produto.' : null;
+
   // ----------------------------------------------------------------- comandos
 
   /// Zera o estado. Chamado quando a tela abre.
@@ -89,35 +102,38 @@ class NovoPedidoViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  /// Adiciona [quantidade] unidades do [produtoSelecionado] ao pedido.
-  /// Retorna false (e preenche `errorMessage`) se faltar cliente ou produto, ou
-  /// se a API recusar, por exemplo por estoque insuficiente. Em caso de
-  /// sucesso a seleção de produto é limpa para o próximo item.
-  Future<bool> adicionarItem(int quantidade) =>
-      executar(() async {
-        final clienteId = _cliente?.id;
-        final produtoId = _produtoSelecionado?.id;
-        if (clienteId == null) {
-          throw const ApiException('Selecione o cliente antes de adicionar itens.');
-        }
-        if (produtoId == null) {
-          throw const ApiException('Selecione um produto.');
-        }
+  /// Adiciona o item ao pedido: [quantidade] unidades do [produtoSelecionado].
+  /// Recebe o texto digitado e o converte aqui. Retorna false (e preenche
+  /// `errorMessage`) se faltar cliente ou produto, se a quantidade não for um
+  /// número ou se a API recusar, por exemplo por estoque insuficiente. Em caso
+  /// de sucesso a seleção de produto é limpa para o próximo item.
+  Future<bool> adicionarItem(String quantidade) => executar(() async {
+    final clienteId = _cliente?.id;
+    final produtoId = _produtoSelecionado?.id;
+    if (clienteId == null) {
+      throw const ErroDeValidacao(
+        'Selecione o cliente antes de adicionar itens.',
+      );
+    }
+    if (produtoId == null) {
+      throw const ErroDeValidacao('Selecione um produto.');
+    }
+    final unidades = lerInteiro(quantidade);
 
-        // Cria o pedido (ABERTO, total 0) na primeira vez.
-        _pedido ??=
+    // Cria o pedido (ABERTO, total 0) na primeira vez.
+    _pedido ??=
         await _pedidoRepo.criar(clienteId: clienteId, data: DateTime.now());
 
-        await _itemRepo.adicionar(
-          ItemPedido(
-            quantidade: quantidade,
-            pedidoId: _pedido!.id!,
-            produtoId: produtoId,
-          ),
-        );
-        await _sincronizar();
-        _produtoSelecionado = null;
-      });
+    await _itemRepo.adicionar(
+      ItemPedido(
+        quantidade: unidades,
+        pedidoId: _pedido!.id!,
+        produtoId: produtoId,
+      ),
+    );
+    await _sincronizar();
+    _produtoSelecionado = null;
+  });
 
   /// Remove um item (a API devolve a quantidade ao estoque).
   Future<bool> removerItem(ItemPedido item) => executar(() async {
@@ -131,9 +147,9 @@ class NovoPedidoViewModel extends BaseViewModel {
   Future<bool> finalizar(MetodoPagamento metodo) => executar(() async {
     final id = _pedido?.id;
     if (id == null) {
-      throw const ApiException('Adicione ao menos um item ao pedido.');
+      throw const ErroDeValidacao('Adicione ao menos um item ao pedido.');
     }
-    await _pedidoVm.registrarPagamento(id, metodo);
+    await _pagarPedido(id, metodo);
     _finalizado = true;
   });
 
@@ -141,7 +157,7 @@ class NovoPedidoViewModel extends BaseViewModel {
   /// descartar. Ele aparece na lista de Pedidos e pode ser pago ou cancelado depois.
   Future<bool> manterAberto() => executar(() async {
     if (_pedido?.id == null) return;
-    await _pedidoVm.carregar();
+    await _atualizarPedidos();
     _finalizado = true; // deixa de ser rascunho: sair não pede para descartar
   });
 
@@ -161,8 +177,8 @@ class NovoPedidoViewModel extends BaseViewModel {
     await _pedidoRepo.excluir(id);
     _cliente = null;
     _pedido = null;
-    await _produtoVm.carregar();
-    await _pedidoVm.carregar();
+    await _atualizarSaldos();
+    await _atualizarPedidos();
   });
 
   // ------------------------------------------------------------------ helpers
@@ -171,6 +187,27 @@ class NovoPedidoViewModel extends BaseViewModel {
   Future<void> _sincronizar() async {
     final id = _pedido!.id!;
     _pedido = await _pedidoRepo.buscarPorId(id);
-    await _produtoVm.carregar();
+    await _atualizarSaldos();
+  }
+
+  /// Pede ao repositório para recarregar os produtos; quem observa a lista
+  /// (ProdutoViewModel, EstoqueViewModel) é avisado pelo repositório. Se a
+  /// recarga falhar, o saldo só se atualiza na próxima carga: isso não deve
+  /// desfazer a ação principal, que já deu certo.
+  Future<void> _atualizarSaldos() async {
+    try {
+      await _produtoRepo.listar();
+    } on ApiException {
+      // best-effort
+    }
+  }
+
+  /// Mesma ideia de [_atualizarSaldos], para a lista de pedidos.
+  Future<void> _atualizarPedidos() async {
+    try {
+      await _pedidoRepo.listar();
+    } on ApiException {
+      // best-effort
+    }
   }
 }

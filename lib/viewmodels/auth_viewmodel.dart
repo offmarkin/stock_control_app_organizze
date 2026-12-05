@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 
+import 'validacao_de_formulario.dart';
+
 /// ViewModel de sessão (versão mínima, apenas local).
 ///
 /// >>> Se o seu projeto já tem um `AuthViewModel`, mantenha o seu e apague este.
 /// As telas novas só precisam de: `logado`, `nomeUsuario`, `email` e `sair()`.
-class AuthViewModel extends ChangeNotifier {
+class AuthViewModel extends ChangeNotifier with ValidacaoDeFormulario {
   String? _email;
   String? _nome;
   bool _entrando = false;
@@ -19,6 +21,19 @@ class AuthViewModel extends ChangeNotifier {
 
   /// Motivo da última tentativa de login recusada, ou null.
   String? get errorMessage => _errorMessage;
+
+  // ------------------------------------------------------- validação (View)
+
+  String? validarEmail(String? valor) {
+    final vazio = obrigatorio(valor, 'O e-mail');
+    if (vazio != null) return vazio;
+    final ok = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(valor!.trim());
+    return ok ? null : 'Informe um e-mail válido.';
+  }
+
+  String? validarSenha(String? valor) => obrigatorio(valor, 'A senha');
+
+  // ----------------------------------------------------------------- comandos
 
   /// Login simulado (sem backend de autenticação na API atual).
   /// Retorna false (e preenche `errorMessage`) se e-mail ou senha estiverem vazios.

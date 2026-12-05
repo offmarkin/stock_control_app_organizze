@@ -1,4 +1,4 @@
-import '../utils/formatters.dart';
+import '../utils/texto.dart';
 import 'json_utils.dart';
 
 /// Cliente.
@@ -13,10 +13,13 @@ class Cliente {
   final String cpf;
   final String enderecoCompleto;
 
-  String get cpfFormatado => Formatters.cpf(cpf);
+  /// Quantidade de dígitos de um CPF (regra da API).
+  static const int cpfDigitos = 11;
 
-  /// Texto curto para identificar o cliente nas telas (a API não tem nome).
-  String get rotulo => 'CPF $cpfFormatado';
+  /// Regra de negócio: o CPF precisa ter exatamente [cpfDigitos] dígitos
+  /// (pontos e traços são ignorados).
+  static bool cpfValido(String valor) =>
+      Texto.somenteDigitos(valor).length == cpfDigitos;
 
   factory Cliente.fromJson(Map<String, dynamic> json) => Cliente(
     id: asInt(json['id']),
@@ -25,7 +28,7 @@ class Cliente {
   );
 
   Map<String, dynamic> toJson() => {
-    'cpf': Formatters.somenteDigitos(cpf),
+    'cpf': Texto.somenteDigitos(cpf),
     'enderecoCompleto': enderecoCompleto.trim(),
   };
 

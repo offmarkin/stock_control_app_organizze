@@ -13,13 +13,35 @@ class ClienteViewModel extends BaseViewModel {
 
   UnmodifiableListView<Cliente> get clientes => UnmodifiableListView(_clientes);
 
+  // ------------------------------------------------------- validação (View)
+
+  /// CPF obrigatório; a regra dos 11 dígitos é do Model [Cliente].
+  String? validarCpf(String? valor) {
+    final vazio = obrigatorio(valor, 'O CPF');
+    if (vazio != null) return vazio;
+    if (!Cliente.cpfValido(valor!)) {
+      return 'O CPF deve conter exatamente ${Cliente.cpfDigitos} dígitos.';
+    }
+    return null;
+  }
+
+  String? validarEndereco(String? valor) => obrigatorio(valor, 'O endereço');
+
+  // ----------------------------------------------------------------- comandos
+
   Future<bool> carregar() => executar(() async {
     _clientes = await _repo.listar();
     _ordenar();
   });
 
-  /// Cria (id nulo) ou atualiza (id preenchido) e recarrega a lista.
-  Future<bool> salvar(Cliente cliente) => executar(() async {
+  /// Cria (id nulo) ou atualiza (id preenchido) a partir dos textos digitados
+  /// e recarrega a lista. O [Cliente] é montado aqui, não na View.
+  Future<bool> salvar({
+    int? id,
+    required String cpf,
+    required String endereco,
+  }) => executar(() async {
+    final cliente = Cliente(id: id, cpf: cpf, enderecoCompleto: endereco);
     if (cliente.id == null) {
       await _repo.criar(cliente);
     } else {

@@ -14,13 +14,30 @@ class CategoriaViewModel extends BaseViewModel {
   UnmodifiableListView<Categoria> get categorias =>
       UnmodifiableListView(_categorias);
 
+  // ------------------------------------------------------- validação (View)
+
+  /// Nome obrigatório e dentro dos limites de tamanho definidos no Model.
+  String? validarNome(String? valor) {
+    final vazio = obrigatorio(valor, 'O nome');
+    if (vazio != null) return vazio;
+    if (!Categoria.nomeValido(valor!)) {
+      return 'O nome deve ter entre ${Categoria.nomeTamanhoMinimo} e '
+          '${Categoria.nomeTamanhoMaximo} caracteres.';
+    }
+    return null;
+  }
+
+  // ----------------------------------------------------------------- comandos
+
   Future<bool> carregar() => executar(() async {
         _categorias = await _repo.listar();
         _ordenar();
       });
 
-  /// Cria (id nulo) ou atualiza (id preenchido) e recarrega a lista.
-  Future<bool> salvar(Categoria categoria) => executar(() async {
+  /// Cria (id nulo) ou atualiza (id preenchido) a partir do texto digitado e
+  /// recarrega a lista. O [Categoria] é montado aqui, não na View.
+  Future<bool> salvar({int? id, required String nome}) => executar(() async {
+        final categoria = Categoria(id: id, nome: nome.trim());
         if (categoria.id == null) {
           await _repo.criar(categoria);
         } else {

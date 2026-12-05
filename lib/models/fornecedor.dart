@@ -1,4 +1,4 @@
-import '../utils/formatters.dart';
+import '../utils/texto.dart';
 import 'json_utils.dart';
 
 /// Fornecedor.
@@ -18,7 +18,13 @@ class Fornecedor {
   final String razaoSocial;
   final String contatoVendedor;
 
-  String get cnpjFormatado => Formatters.cnpj(cnpj);
+  /// Quantidade de dígitos de um CNPJ (regra da API).
+  static const int cnpjDigitos = 14;
+
+  /// Regra de negócio: o CNPJ precisa ter exatamente [cnpjDigitos] dígitos
+  /// (pontos, barra e traço são ignorados).
+  static bool cnpjValido(String valor) =>
+      Texto.somenteDigitos(valor).length == cnpjDigitos;
 
   factory Fornecedor.fromJson(Map<String, dynamic> json) => Fornecedor(
     id: asInt(json['id']),
@@ -28,7 +34,7 @@ class Fornecedor {
   );
 
   Map<String, dynamic> toJson() => {
-    'cnpj': Formatters.somenteDigitos(cnpj),
+    'cnpj': Texto.somenteDigitos(cnpj),
     'razaoSocial': razaoSocial.trim(),
     'contatoVendedor': contatoVendedor.trim(),
   };

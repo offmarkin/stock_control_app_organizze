@@ -1,14 +1,18 @@
 import 'package:flutter/foundation.dart';
 
 import '../repositories/api_exception.dart';
+import 'erro_de_validacao.dart';
+import 'validacao_de_formulario.dart';
 
-/// Base dos ViewModels: estado de carregamento, mensagem de erro e um executor
-/// que padroniza o try/catch de todas as ações.
+/// Base dos ViewModels: estado de carregamento, mensagem de erro, um executor
+/// que padroniza o try/catch de todas as ações e as validações de formulário
+/// ([ValidacaoDeFormulario]).
 ///
 /// Fluxo típico numa View:
 ///   final ok = await vm.salvar(...);
 ///   if (!ok) mostrarSnackBarVermelho(vm.errorMessage);
-abstract class BaseViewModel extends ChangeNotifier {
+abstract class BaseViewModel extends ChangeNotifier
+    with ValidacaoDeFormulario {
   bool _isLoading = false;
   String? _errorMessage;
   bool _descartado = false;
@@ -21,7 +25,8 @@ abstract class BaseViewModel extends ChangeNotifier {
 
   /// Executa [acao] controlando `isLoading`/`errorMessage` e notificando a UI.
   /// Retorna true se terminou sem erro. Falhas de rede e erros de regra de
-  /// negócio da API chegam como [ApiException] e viram `errorMessage`.
+  /// negócio da API chegam como [ApiException]; entradas que o ViewModel não
+  /// aceita chegam como [ErroDeValidacao]. As duas viram `errorMessage`.
   @protected
   Future<bool> executar(
       Future<void> Function() acao, {
@@ -33,6 +38,9 @@ abstract class BaseViewModel extends ChangeNotifier {
     try {
       await acao();
       return true;
+    } on ErroDeValidacao catch (e) {
+      _errorMessage = e.message;
+      return false;
     } on ApiException catch (e) {
       _errorMessage = e.message;
       return false;

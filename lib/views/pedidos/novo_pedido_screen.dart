@@ -7,13 +7,13 @@ import '../../models/cliente.dart';
 import '../../models/item_pedido.dart';
 import '../../models/produto.dart';
 import '../../utils/formatters.dart';
-import '../../utils/validators.dart';
 import '../../viewmodels/cliente_viewmodel.dart';
 import '../../viewmodels/novo_pedido_viewmodel.dart';
 import '../../viewmodels/produto_viewmodel.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/confirm_dialog.dart';
 import 'pagamento_sheet.dart';
+import '../extensions/model_apresentacao.dart';
 
 /// Fluxo de novo pedido:
 ///  1. escolher o cliente;
@@ -62,8 +62,8 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
     final vm = context.read<NovoPedidoViewModel>();
 
     // As regras (cliente escolhido, produto escolhido, estoque) são do
-    // ViewModel/API; a View só converte o texto digitado e mostra o resultado.
-    final ok = await vm.adicionarItem(int.parse(_qtdCtrl.text.trim()));
+    // ViewModel/API; a View só entrega o texto digitado e mostra o resultado.
+    final ok = await vm.adicionarItem(_qtdCtrl.text);
     if (!mounted) return;
     if (ok) {
       _qtdCtrl.text = '1'; // o ViewModel já limpou o produto selecionado
@@ -233,8 +233,7 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
                               ),
                           ],
                           onChanged: vm.selecionarProduto,
-                          validator: (p) =>
-                          p == null ? 'Selecione um produto.' : null,
+                          validator: vm.validarProduto,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
@@ -247,8 +246,7 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
                             'Quantidade',
                             prefixIcon: const Icon(Icons.numbers),
                           ),
-                          validator: (v) =>
-                              Validators.inteiro(v, minimo: 1),
+                          validator: vm.validarQuantidade,
                         ),
                         const SizedBox(height: 12),
                         SizedBox(

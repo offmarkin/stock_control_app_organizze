@@ -1,19 +1,21 @@
 /// Enums de domínio. Os valores `apiValue` são exatamente os nomes dos enums
 /// Java (`StatusPedido`, `MetodoPagamento`, `StatusPagamento`).
+///
+/// Os textos de tela (labels em português) NÃO ficam aqui: estão em
+/// `views/extensions/model_apresentacao.dart`.
 
 /// Status do pedido (enum `StatusPedido` da API).
 enum StatusPedido {
-  aberto('ABERTO', 'Aberto'),
-  pago('PAGO', 'Pago'),
-  cancelado('CANCELADO', 'Cancelado'),
+  aberto('ABERTO'),
+  pago('PAGO'),
+  cancelado('CANCELADO'),
 
   /// Valor não reconhecido (mantém o app funcionando se a API ganhar novos status).
-  desconhecido('DESCONHECIDO', 'Desconhecido');
+  desconhecido('DESCONHECIDO');
 
-  const StatusPedido(this.apiValue, this.label);
+  const StatusPedido(this.apiValue);
 
   final String apiValue;
-  final String label;
 
   static StatusPedido fromApi(String? valor) {
     final v = valor?.toUpperCase();
@@ -28,17 +30,17 @@ enum StatusPedido {
 ///
 /// ATENÇÃO: a API atual aceita apenas estes 4 valores. Se quiser oferecer
 /// DINHEIRO, adicione `DINHEIRO` ao enum Java e uma linha aqui:
-///   dinheiro('DINHEIRO', 'Dinheiro'),
+///   dinheiro('DINHEIRO'),
+/// (e o texto correspondente em `views/extensions/model_apresentacao.dart`).
 enum MetodoPagamento {
-  pix('PIX', 'PIX'),
-  cartaoCredito('CARTAO_CREDITO', 'Cartão de crédito'),
-  cartaoDebito('CARTAO_DEBITO', 'Cartão de débito'),
-  boleto('BOLETO', 'Boleto');
+  pix('PIX'),
+  cartaoCredito('CARTAO_CREDITO'),
+  cartaoDebito('CARTAO_DEBITO'),
+  boleto('BOLETO');
 
-  const MetodoPagamento(this.apiValue, this.label);
+  const MetodoPagamento(this.apiValue);
 
   final String apiValue;
-  final String label;
 
   static MetodoPagamento? fromApi(String? valor) {
     final v = valor?.toUpperCase();
@@ -51,14 +53,13 @@ enum MetodoPagamento {
 
 /// Status do pagamento (enum `StatusPagamento` da API).
 enum StatusPagamento {
-  pendente('PENDENTE', 'Pendente'),
-  confirmado('CONFIRMADO', 'Confirmado'),
-  recusado('RECUSADO', 'Recusado');
+  pendente('PENDENTE'),
+  confirmado('CONFIRMADO'),
+  recusado('RECUSADO');
 
-  const StatusPagamento(this.apiValue, this.label);
+  const StatusPagamento(this.apiValue);
 
   final String apiValue;
-  final String label;
 
   static StatusPagamento? fromApi(String? valor) {
     final v = valor?.toUpperCase();

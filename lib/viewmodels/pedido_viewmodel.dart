@@ -1,19 +1,30 @@
+import 'dart:async';
 import 'dart:collection';
 
 import '../models/enums.dart';
-import '../models/pagamento.dart';
 import '../models/pedido.dart';
-import '../repositories/pagamento_repository.dart';
 import '../repositories/pedido_repository.dart';
+import '../usecases/pagar_pedido_use_case.dart';
 import 'base_viewmodel.dart';
 
 /// Estado e comandos da lista de pedidos (listagem, cancelamento e pagamento).
 /// O fluxo de criação de um pedido novo fica em `NovoPedidoViewModel`.
+///
+/// A fonte da verdade da lista é o [PedidoRepository]: este ViewModel começa
+/// com o cache dele e acompanha o stream, então um pagamento feito no fluxo de
+/// Novo pedido também atualiza esta lista sem os ViewModels se conhecerem.
 class PedidoViewModel extends BaseViewModel {
-  PedidoViewModel(this._pedidoRepo, this._pagamentoRepo);
+  PedidoViewModel(this._pedidoRepo, this._pagarPedido) {
+    _pedidos = _ordenados(_pedidoRepo.emCache);
+    _assinatura = _pedidoRepo.pedidos.listen((lista) {
+      _pedidos = _ordenados(lista);
+      notifyListeners();
+    });
+  }
 
   final PedidoRepository _pedidoRepo;
-  final PagamentoRepository _pagamentoRepo;
+  final PagarPedidoUseCase _pagarPedido;
+  late final StreamSubscription<List<Pedido>> _assinatura;
   List<Pedido> _pedidos = [];
 
   UnmodifiableListView<Pedido> get pedidos => UnmodifiableListView(_pedidos);
@@ -36,45 +47,29 @@ class PedidoViewModel extends BaseViewModel {
 
   /// Carrega os pedidos (mais recentes primeiro).
   Future<bool> carregar() => executar(() async {
-    await _recarregarLista();
+    _pedidos = _ordenados(await _pedidoRepo.listar());
   });
 
   /// PATCH /pedidos/{id}/cancelar. Só vale para pedidos ABERTO.
   Future<bool> cancelar(Pedido pedido) => executar(() async {
     await _pedidoRepo.cancelar(pedido.id!);
-    await _recarregarLista();
+    _pedidos = _ordenados(await _pedidoRepo.listar());
   });
 
-  /// Paga um pedido ABERTO com o [metodo] escolhido.
+  /// Paga um pedido ABERTO com o [metodo] escolhido (regra no caso de uso).
   Future<bool> pagar(Pedido pedido, MetodoPagamento metodo) =>
       executar(() async {
-        await registrarPagamento(pedido.id!, metodo);
+        await _pagarPedido(pedido.id!, metodo);
+        _pedidos = _ordenados(_pedidoRepo.emCache);
       });
 
-  /// Registra o pagamento de um pedido. Lança `ApiException` se a API recusar.
-  ///
-  /// Antes de pagar, busca o pedido de novo para usar o `valorTotal` exato do
-  /// servidor: a API exige que `valorPago` seja IGUAL ao total do pedido.
-  /// Método público porque o `NovoPedidoViewModel` também o utiliza.
-  Future<void> registrarPagamento(int pedidoId, MetodoPagamento metodo) async {
-    final atual = await _pedidoRepo.buscarPorId(pedidoId);
-    await _pagamentoRepo.registrar(
-      Pagamento(
-        pedidoId: pedidoId,
-        valorPago: atual.valorTotal,
-        metodoPagamento: metodo,
-        dataConfirmacao: DateTime.now(),
-      ),
-    );
-    await _recarregarLista();
-    // Quando chamado por outro ViewModel o `executar` daqui não roda, então
-    // avisamos a lista de pedidos manualmente.
-    notifyListeners();
+  @override
+  void dispose() {
+    _assinatura.cancel();
+    super.dispose();
   }
 
-  Future<void> _recarregarLista() async {
-    final lista = await _pedidoRepo.listar();
-    lista.sort((a, b) => (b.id ?? 0).compareTo(a.id ?? 0));
-    _pedidos = lista;
-  }
+  /// Mais recentes primeiro.
+  List<Pedido> _ordenados(Iterable<Pedido> itens) => itens.toList()
+    ..sort((a, b) => (b.id ?? 0).compareTo(a.id ?? 0));
 }

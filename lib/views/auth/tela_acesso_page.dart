@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../constants/app_theme.dart';
-import '../../utils/validators.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../widgets/app_snackbar.dart';
 
@@ -45,6 +44,7 @@ class _TelaAcessoPageState extends State<TelaAcessoPage> {
   Widget build(BuildContext context) {
     // O estado "entrando" é do ViewModel; a View só o exibe.
     final entrando = context.select<AuthViewModel, bool>((a) => a.entrando);
+    final auth = context.read<AuthViewModel>();
 
     return Scaffold(
       backgroundColor: AppTheme.verdeEscuro,
@@ -91,7 +91,7 @@ class _TelaAcessoPageState extends State<TelaAcessoPage> {
                               'E-mail',
                               prefixIcon: const Icon(Icons.mail_outline),
                             ),
-                            validator: Validators.email,
+                            validator: auth.validarEmail,
                           ),
                           const SizedBox(height: 14),
                           TextFormField(
@@ -113,8 +113,7 @@ class _TelaAcessoPageState extends State<TelaAcessoPage> {
                                         () => _ocultarSenha = !_ocultarSenha),
                               ),
                             ),
-                            validator: (v) =>
-                                Validators.obrigatorio(v, 'A senha'),
+                            validator: auth.validarSenha,
                           ),
                           const SizedBox(height: 20),
                           SizedBox(

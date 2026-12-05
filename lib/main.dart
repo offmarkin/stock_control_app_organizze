@@ -19,6 +19,7 @@ import 'services/item_pedido_service.dart';
 import 'services/pagamento_service.dart';
 import 'services/pedido_service.dart';
 import 'services/produto_service.dart';
+import 'usecases/pagar_pedido_use_case.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/categoria_viewmodel.dart';
 import 'viewmodels/cliente_viewmodel.dart';
@@ -36,8 +37,10 @@ void main() {
   runApp(const EstoquePedidosApp());
 }
 
-/// Raiz do app. Monta as dependências uma única vez (service -> repository) e
-/// as entrega aos ViewModels pelo [MultiProvider].
+/// Raiz do app. Monta as dependências uma única vez (service -> repository ->
+/// caso de uso) e as entrega aos ViewModels pelo [MultiProvider]. Os
+/// ViewModels recebem só repositórios e casos de uso: nenhum depende de outro
+/// ViewModel.
 class EstoquePedidosApp extends StatefulWidget {
   const EstoquePedidosApp({super.key});
 
@@ -57,6 +60,9 @@ class _EstoquePedidosAppState extends State<EstoquePedidosApp> {
   late final ItemPedidoRepository _itemPedidoRepo;
   late final PagamentoRepository _pagamentoRepo;
 
+  // ------------------------------------------- casos de uso (lógica reutilizada)
+  late final PagarPedidoUseCase _pagarPedido;
+
   @override
   void initState() {
     super.initState();
@@ -69,10 +75,13 @@ class _EstoquePedidosAppState extends State<EstoquePedidosApp> {
     _pedidoRepo = PedidoRepository(PedidoService(_api));
     _itemPedidoRepo = ItemPedidoRepository(ItemPedidoService(_api));
     _pagamentoRepo = PagamentoRepository(PagamentoService(_api));
+    _pagarPedido = PagarPedidoUseCase(_pedidoRepo, _pagamentoRepo);
   }
 
   @override
   void dispose() {
+    _produtoRepo.dispose();
+    _pedidoRepo.dispose();
     _api.close();
     super.dispose();
   }
@@ -90,41 +99,36 @@ class _EstoquePedidosAppState extends State<EstoquePedidosApp> {
             create: (_) => FornecedorViewModel(_fornecedorRepo)),
         ChangeNotifierProvider(create: (_) => ClienteViewModel(_clienteRepo)),
 
-        // Produtos: fonte da verdade de saldos (Home, Estoque e Novo Pedido leem daqui).
+        // Produtos: a lista vem do ProdutoRepository (fonte da verdade, com
+        // cache e stream); Home, Estoque e Novo Pedido atualizam o repositório e
+        // este ViewModel acompanha.
         ChangeNotifierProvider(create: (_) => ProdutoViewModel(_produtoRepo)),
 
-        // Estoque: depois de cada entrada/ajuste recarrega o saldo dos produtos.
+        // Estoque: depois de cada entrada/ajuste recarrega o saldo no repositório
+        // de produtos.
         ChangeNotifierProvider(
-          create: (context) => EstoqueViewModel(
-            _estoqueRepo,
-            context.read<ProdutoViewModel>(),
-          ),
+          create: (_) => EstoqueViewModel(_estoqueRepo, _produtoRepo),
         ),
 
-        // Pedidos: listagem, cancelamento e pagamento.
+        // Pedidos: listagem, cancelamento e pagamento (via caso de uso).
         ChangeNotifierProvider(
-          create: (_) => PedidoViewModel(_pedidoRepo, _pagamentoRepo),
+          create: (_) => PedidoViewModel(_pedidoRepo, _pagarPedido),
         ),
 
-        // Fluxo "Novo pedido": itens baixam estoque e o pagamento atualiza a lista.
+        // Fluxo "Novo pedido": itens baixam estoque e o pagamento usa o mesmo
+        // caso de uso da lista de pedidos.
         ChangeNotifierProvider(
-          create: (context) => NovoPedidoViewModel(
+          create: (_) => NovoPedidoViewModel(
             _pedidoRepo,
             _itemPedidoRepo,
-            context.read<ProdutoViewModel>(),
-            context.read<PedidoViewModel>(),
+            _produtoRepo,
+            _pagarPedido,
           ),
         ),
 
-        // Home: coordena o carregamento inicial de todas as listas.
+        // Home: dispara o carregamento inicial de produtos e pedidos.
         ChangeNotifierProvider(
-          create: (context) => HomeViewModel(
-            context.read<ProdutoViewModel>(),
-            context.read<PedidoViewModel>(),
-            context.read<CategoriaViewModel>(),
-            context.read<FornecedorViewModel>(),
-            context.read<ClienteViewModel>(),
-          ),
+          create: (_) => HomeViewModel(_produtoRepo, _pedidoRepo),
         ),
       ],
       child: MaterialApp(
