@@ -34,13 +34,33 @@ class DashboardTab extends StatelessWidget {
     final erro = produtoVm.errorMessage ?? pedidoVm.errorMessage;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Controle de Estoque e Pedidos')),
+      appBar: AppBar(title: const Text('Organizze - Controle de Estoque e Pedidos')),
       body: RefreshIndicator(
         onRefresh: onAtualizar,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
+
+
+
+            // Logo do Organizze
+           
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Image.asset(
+                  'assets/logo_fundo_transparente.png',
+                  width: 190,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.centerLeft,
+                ),
+              ),
+            ),
+
+
+
             Text(
               'Olá, ${auth.nomeUsuario}!',
               style: Theme.of(context)
@@ -162,6 +182,7 @@ class DashboardTab extends StatelessWidget {
   }
 }
 
+
 class _ResumoCard extends StatelessWidget {
   const _ResumoCard({
     required this.icone,
@@ -183,32 +204,76 @@ class _ResumoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: fundo,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
+
       child: InkWell(
         onTap: onTap,
+
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
+
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
             children: [
-              Icon(icone, color: cor, size: 28),
+
+              // Ícone e seta de navegação
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+
+                    child: Icon(
+                      icone,
+                      color: cor,
+                      size: 23,
+                    ),
+                  ),
+
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: cor,
+                    size: 20,
+                  ),
+                ],
+              ),
+
+              // Quantidade e título
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+
                 children: [
                   Text(
                     '$valor',
                     style: TextStyle(
                       color: cor,
-                      fontSize: 32,
+                      fontSize: 30,
                       fontWeight: FontWeight.w800,
                       height: 1.1,
                     ),
                   ),
+
+                  const SizedBox(height: 4),
+
                   Text(
                     titulo,
-                    style: TextStyle(color: cor, fontWeight: FontWeight.w600),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+
+                    style: TextStyle(
+                      color: cor,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
